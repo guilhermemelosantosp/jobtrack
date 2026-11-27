@@ -1,0 +1,23 @@
+# Python: arquivos gerados automaticamente
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Caches de ferramentas (pytest, ruff)
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Segredos: NUNCA versionar
+.env
+!.env.example
+
+# Dados locais e backups do banco
+*.db
+backups/
+
+# Editor / sistema
+.vscode/
+.idea/
+PROJECT_SPEC.md
