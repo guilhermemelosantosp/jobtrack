@@ -10,7 +10,7 @@
 > **Self-hosted job application tracker, running 24/7 on a home Ubuntu server.**
 > Built as a hands-on DevOps project: containers, CI, Linux administration — and later cloud and IaC.
 
-🇧🇷 **PT-BR:** Aplicação self-hosted para registrar e acompanhar minhas candidaturas a vagas
+**PT-BR:** Aplicação self-hosted para registrar e acompanhar minhas candidaturas a vagas
 (empresa, cargo, plataforma, data e status). Roda 24/7 em um notebook com Ubuntu Server via Docker
 Compose e evolui em fases pequenas — do CRUD até deploy na AWS com Terraform. É também meu
 laboratório prático de transição de Suporte de TI para Infraestrutura/DevOps.
@@ -57,14 +57,14 @@ flowchart LR
 | Containers | Docker (multi-stage build), Docker Compose | Same setup on laptop, VM or cloud |
 | Quality | Ruff, pytest, pre-commit | Lint, format and test before every commit |
 | CI | GitHub Actions | Lint + tests + image build on every push |
-| Server | Ubuntu Server 26.04 LTS | Home server, SSH key-only access |
+| Server | Ubuntu Server 26.04 LTS | Home server, SSH key authentication |
 
 ## 🚀 Quick start
 
 Requirements: Docker Engine with the Compose plugin.
 
 ```bash
-git clone git@github.com:guilhermemelosantosp/jobtrack.git
+git clone https://github.com/guilhermemelosantosp/jobtrack.git
 cd jobtrack
 cp .env.example .env                       # set a strong POSTGRES_PASSWORD
 docker compose -f deploy/compose.yml up -d --build
@@ -105,7 +105,7 @@ The same `.pre-commit-config.yaml` runs locally and in CI, so the rules never dr
 - **Database port not published** to the host.
 - Pre-commit hook blocks commits containing **private keys**.
 - CI runs with **read-only** repository permissions.
-- Server access via **SSH keys only**, with a dedicated key for GitHub.
+- Server access via **SSH key authentication**, with a dedicated key for GitHub.
 
 ## 📁 Project structure
 
@@ -154,4 +154,4 @@ Significant technical choices are documented as ADRs in [`docs/adr/`](docs/adr/)
 ## 👤 Author
 
 **Guilherme Melo** — IT Support → Infrastructure / DevOps
-[LinkedIn](https://www.linkedin.com/in/SEU-USUARIO) · [GitHub](https://github.com/guilhermemelosantosp)
+[LinkedIn](https://www.linkedin.com/in/guilherme-melosp/) · [GitHub](https://github.com/guilhermemelosantosp)
