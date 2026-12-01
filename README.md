@@ -57,7 +57,7 @@ flowchart LR
 | Containers | Docker (multi-stage build), Docker Compose | Same setup on laptop, VM or cloud |
 | Quality | Ruff, pytest, pre-commit | Lint, format and test before every commit |
 | CI | GitHub Actions | Lint + tests + image build on every push |
-| Server | Ubuntu Server 26.04 LTS | Home server, SSH key authentication |
+| Server | Ubuntu Server 26.04 LTS | Hardened home server (see [runbook](deploy/server-setup.md)) |
 
 ## 🚀 Quick start
 
@@ -105,7 +105,10 @@ The same `.pre-commit-config.yaml` runs locally and in CI, so the rules never dr
 - **Database port not published** to the host.
 - Pre-commit hook blocks commits containing **private keys**.
 - CI runs with **read-only** repository permissions.
-- Server access via **SSH key authentication**, with a dedicated key for GitHub.
+- Server access via **SSH keys only** — password and root login disabled.
+- **ufw** denies all inbound traffic except SSH from the home LAN; **fail2ban** bans brute-force attempts.
+- **Automatic security updates** with unattended-upgrades (auto-reboot at 04:00).
+- Full server hardening steps: [`deploy/server-setup.md`](deploy/server-setup.md)
 
 ## 📁 Project structure
 
@@ -146,6 +149,15 @@ Dockerfile               # multi-stage, non-root
   permission warning on the `.pub` file would only hide the real problem.
 - **Same version everywhere.** Python 3.14 is pinned in development, CI and the Docker image — the
   decision is recorded in [ADR 0001](docs/adr/0001-use-python-3.14.md).
+
+  - **Config precedence is not universal.** In `sshd` the *first* match wins (Ubuntu's
+  `50-cloud-init.conf` silently re-enabled password login until my file was named `01-…`);
+  in NetworkManager the *last* file wins (a packaged `default-wifi-powersave-on.conf`
+  overrode mine). I now always check the **effective** config (`sshd -T`,
+  `NetworkManager --print-config`, `apt-config dump`) instead of the file I edited.
+- **Troubleshooting with evidence:** a sawtooth ping pattern (12 → 111 ms) pointed to Wi-Fi
+  power saving. Turning it off dropped average LAN latency from 51 ms to 1 ms — and a reboot
+  test proved my first permanent fix had not actually applied.
 
 ## 📝 Architecture decisions
 
