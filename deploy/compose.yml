@@ -1,6 +1,22 @@
 name: jobtrack
 
 services:
+  migrate:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: jobtrack:local
+    env_file: ../.env
+    environment:
+      POSTGRES_HOST: db
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: "no"
+
   app:
     build:
       context: ..
@@ -14,6 +30,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   db:
