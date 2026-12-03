@@ -1,0 +1,46 @@
+"""Input validation for applications (pydantic models, not database tables)."""
+
+from datetime import date
+from typing import Annotated, Any
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, HttpUrl, StringConstraints
+
+from app.modules.applications.models import Seniority, WorkMode
+
+
+def empty_to_none(value: Any) -> Any:
+    """HTML forms send "" for blank fields; treat that as "not provided"."""
+    if isinstance(value, str) and not value.strip():
+        return None
+    return value
+
+
+def optional_text(max_length: int) -> Any:
+    """Optional text: blank becomes None; the length limit applies only to real text."""
+    return Annotated[
+        Annotated[str, StringConstraints(max_length=max_length)] | None,
+        BeforeValidator(empty_to_none),
+    ]
+
+
+class ApplicationCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    job_title: str = Field(min_length=1, max_length=200)
+    company_name: str = Field(min_length=1, max_length=120)
+    area_id: int
+    platform_id: int
+    job_url: Annotated[HttpUrl | None, BeforeValidator(empty_to_none)] = None
+    applied_at: Annotated[date | None, BeforeValidator(empty_to_none)] = None
+    location: optional_text(120) = None
+    work_mode: Annotated[WorkMode | None, BeforeValidator(empty_to_none)] = None
+    seniority: Annotated[Seniority | None, BeforeValidator(empty_to_none)] = None
+    salary_info: optional_text(120) = None
+    contact_name: optional_text(120) = None
+    contact_email: optional_text(254) = None
+    notes: optional_text(10_000) = None
+    resume_version: optional_text(50) = None
+
+
+class ApplicationUpdate(ApplicationCreate):
+    """Same fields as creation; status changes have their own flow (Phase 2)."""
