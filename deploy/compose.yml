@@ -9,7 +9,7 @@ services:
     env_file: ../.env
     environment:
       POSTGRES_HOST: db
-    command: ["alembic", "upgrade", "head"]
+    command: ["sh", "-c", "alembic upgrade head && python -m app.modules.catalog.seed"]
     depends_on:
       db:
         condition: service_healthy
