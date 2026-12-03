@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    log_level: str = "INFO"
     postgres_user: str = "jobtrack"
     postgres_password: str = ""
     postgres_db: str = "jobtrack"
