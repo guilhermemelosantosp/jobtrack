@@ -1,9 +1,13 @@
 """Shared pytest fixtures."""
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
+
+from app.core.db import get_session
+from app.main import create_app
 
 # Register every table in SQLModel.metadata (same reason as in migrations/env.py).
 from app.modules.applications import models as _applications  # noqa: F401
@@ -25,3 +29,12 @@ def session():
     SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         yield session
+
+
+@pytest.fixture
+def client(session):
+    """HTTP client for the app, wired to the same in-memory test database."""
+    app = create_app()
+    app.dependency_overrides[get_session] = lambda: session
+    with TestClient(app) as test_client:
+        yield test_client

@@ -1,11 +1,11 @@
 """Input validation for applications (pydantic models, not database tables)."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Any
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, HttpUrl, StringConstraints
 
-from app.modules.applications.models import Seniority, WorkMode
+from app.modules.applications.models import ApplicationStatus, Seniority, WorkMode
 
 
 def empty_to_none(value: Any) -> Any:
@@ -44,3 +44,39 @@ class ApplicationCreate(BaseModel):
 
 class ApplicationUpdate(ApplicationCreate):
     """Same fields as creation; status changes have their own flow (Phase 2)."""
+
+
+class ApplicationRead(BaseModel):
+    """What the API returns for an application."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    job_title: str
+    company_id: int
+    area_id: int
+    platform_id: int
+    job_url: str | None
+    applied_at: date
+    status: ApplicationStatus
+    location: str | None
+    work_mode: WorkMode | None
+    seniority: Seniority | None
+    salary_info: str | None
+    contact_name: str | None
+    contact_email: str | None
+    notes: str | None
+    resume_version: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class StatusEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    application_id: int
+    from_status: ApplicationStatus | None
+    to_status: ApplicationStatus
+    changed_at: datetime
+    note: str | None

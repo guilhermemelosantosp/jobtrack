@@ -1,10 +1,13 @@
 """Database engine and health check."""
 
 import logging
+from collections.abc import Iterator
 from functools import lru_cache
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Engine, text
-from sqlmodel import create_engine
+from sqlmodel import Session, create_engine
 
 from app.core.config import get_settings
 
@@ -25,3 +28,12 @@ def check_database(engine: Engine) -> bool:
         logger.warning("Database check failed: %s", exc)
         return False
     return True
+
+
+def get_session() -> Iterator[Session]:
+    """One database session per request, closed automatically afterwards."""
+    with Session(get_engine()) as session:
+        yield session
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
