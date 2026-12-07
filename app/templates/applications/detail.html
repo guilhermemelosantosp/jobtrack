@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}{{ application.job_title }} · JobTrack{% endblock %}
+
+{% block content %}
+<p><a href="/">← Candidaturas</a></p>
+
+<hgroup>
+  <h1>{{ application.job_title }}</h1>
+  <p>{{ companies[application.company_id] }} · {{ status_labels[application.status] }}</p>
+</hgroup>
+
+<table>
+  <tbody>
+    <tr><th scope="row">Data</th><td>{{ application.applied_at.strftime("%d/%m/%Y") }}</td></tr>
+    <tr><th scope="row">Área</th><td>{{ areas[application.area_id] }}</td></tr>
+    <tr><th scope="row">Plataforma</th><td>{{ platforms[application.platform_id] }}</td></tr>
+    {% if application.job_url %}
+    <tr>
+      <th scope="row">Link da vaga</th>
+      <td><a href="{{ application.job_url }}" target="_blank" rel="noopener noreferrer">Abrir vaga ↗</a></td>
+    </tr>
+    {% endif %}
+    {% if application.location %}<tr><th scope="row">Local</th><td>{{ application.location }}</td></tr>{% endif %}
+    {% if application.work_mode %}<tr><th scope="row">Modalidade</th><td>{{ work_mode_labels[application.work_mode] }}</td></tr>{% endif %}
+    {% if application.seniority %}<tr><th scope="row">Senioridade</th><td>{{ seniority_labels[application.seniority] }}</td></tr>{% endif %}
+    {% if application.salary_info %}<tr><th scope="row">Salário</th><td>{{ application.salary_info }}</td></tr>{% endif %}
+    {% if application.contact_name %}<tr><th scope="row">Contato</th><td>{{ application.contact_name }}{% if application.contact_email %} · {{ application.contact_email }}{% endif %}</td></tr>{% endif %}
+    {% if application.resume_version %}<tr><th scope="row">Currículo</th><td>{{ application.resume_version }}</td></tr>{% endif %}
+  </tbody>
+</table>
+
+{% if application.notes %}
+<article>
+  <header>Anotações</header>
+  <p style="white-space: pre-line">{{ application.notes }}</p>
+</article>
+{% endif %}
+
+<h2>Histórico</h2>
+<ul>
+  {% for event in events %}
+  <li>
+    {{ event.changed_at.strftime("%d/%m/%Y %H:%M") }} (UTC):
+    {% if event.from_status %}{{ status_labels[event.from_status] }} → {% endif %}
+    <strong>{{ status_labels[event.to_status] }}</strong>
+    {% if event.note %}<br><small>{{ event.note }}</small>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

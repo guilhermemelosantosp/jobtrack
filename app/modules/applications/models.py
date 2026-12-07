@@ -49,6 +49,20 @@ class Seniority(StrEnum):
     senior = "senior"
 
 
+WORK_MODE_LABELS: dict[WorkMode, str] = {
+    WorkMode.onsite: "Presencial",
+    WorkMode.hybrid: "Híbrido",
+    WorkMode.remote: "Remoto",
+}
+
+SENIORITY_LABELS: dict[Seniority, str] = {
+    Seniority.intern: "Estágio",
+    Seniority.junior: "Júnior",
+    Seniority.mid: "Pleno",
+    Seniority.senior: "Sênior",
+}
+
+
 def enum_column(enum_cls: type[StrEnum]) -> sa.Enum:
     """Store enums as plain VARCHAR (no native PostgreSQL ENUM type)."""
     return sa.Enum(enum_cls, native_enum=False, length=20)

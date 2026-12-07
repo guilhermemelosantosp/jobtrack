@@ -23,7 +23,7 @@
       {% for application in applications %}
       <tr>
         <td>{{ application.applied_at.strftime("%d/%m/%Y") }}</td>
-        <td>{{ application.job_title }}</td>
+        <td><a href="/applications/{{ application.id }}">{{ application.job_title }}</a></td>
         <td>{{ companies[application.company_id] }}</td>
         <td>{{ areas[application.area_id] }}</td>
         <td>{{ platforms[application.platform_id] }}</td>

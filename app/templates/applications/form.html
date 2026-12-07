@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% macro field_error(name) -%}
+  {% if errors.get(name) %}<small class="error">{{ errors[name] }}</small>{% endif %}
+{%- endmacro %}
+
+{% macro invalid(name) -%}
+  {% if errors.get(name) %}aria-invalid="true"{% endif %}
+{%- endmacro %}
+
+{% block title %}Nova candidatura · JobTrack{% endblock %}
+
+{% block content %}
+<h1>Nova candidatura</h1>
+
+{% if errors.get("form") %}
+<p role="alert"><mark>{{ errors["form"] }}</mark></p>
+{% endif %}
+
+{% if duplicate_id %}
+<p role="alert">
+  <mark>Você já se candidatou a esta vaga.</mark>
+  <a href="/applications/{{ duplicate_id }}">Ver a candidatura existente →</a>
+</p>
+{% endif %}
+
+<form method="post" action="/applications/new">
+  <label>
+    Cargo *
+    <input name="job_title" value="{{ values.get('job_title', '') }}" required {{ invalid('job_title') }}>
+    {{ field_error('job_title') }}
+  </label>
+
+  <label>
+    Empresa *
+    <input name="company_name" list="company-list" value="{{ values.get('company_name', '') }}"
+           required autocomplete="off" {{ invalid('company_name') }}>
+    <datalist id="company-list">
+      {% for name in companies.values() %}<option value="{{ name }}">{% endfor %}
+    </datalist>
+    {{ field_error('company_name') }}
+  </label>
+
+  <div class="grid">
+    <label>
+      Área *
+      <select name="area_id" required {{ invalid('area_id') }}>
+        <option value="">Selecione…</option>
+        {% for id, name in areas.items() %}
+        <option value="{{ id }}" {% if values.get('area_id') == id|string %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+      {{ field_error('area_id') }}
+    </label>
+
+    <label>
+      Plataforma *
+      <select name="platform_id" required {{ invalid('platform_id') }}>
+        <option value="">Selecione…</option>
+        {% for id, name in platforms.items() %}
+        <option value="{{ id }}" {% if values.get('platform_id') == id|string %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+      {{ field_error('platform_id') }}
+    </label>
+  </div>
+
+  <label>
+    Link da vaga
+    <input type="url" name="job_url" placeholder="https://..." value="{{ values.get('job_url', '') }}" {{ invalid('job_url') }}>
+    {{ field_error('job_url') }}
+  </label>
+
+  <div class="grid">
+    <label>
+      Data da candidatura
+      <input type="date" name="applied_at" value="{{ values.get('applied_at', '') }}" {{ invalid('applied_at') }}>
+      <small>Em branco = hoje.</small>
+      {{ field_error('applied_at') }}
+    </label>
+
+    <label>
+      Local
+      <input name="location" placeholder="Macaé - RJ" value="{{ values.get('location', '') }}" {{ invalid('location') }}>
+      {{ field_error('location') }}
+    </label>
+  </div>
+
+  <div class="grid">
+    <label>
+      Modalidade
+      <select name="work_mode">
+        <option value="">—</option>
+        {% for mode, label in work_mode_labels.items() %}
+        <option value="{{ mode.value }}" {% if values.get('work_mode') == mode.value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      Senioridade
+      <select name="seniority">
+        <option value="">—</option>
+        {% for level, label in seniority_labels.items() %}
+        <option value="{{ level.value }}" {% if values.get('seniority') == level.value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+
+  <details>
+    <summary>Mais detalhes (opcional)</summary>
+
+    <label>
+      Salário (como aparece na vaga)
+      <input name="salary_info" value="{{ values.get('salary_info', '') }}" {{ invalid('salary_info') }}>
+      {{ field_error('salary_info') }}
+    </label>
+
+    <div class="grid">
+      <label>
+        Contato (recrutador)
+        <input name="contact_name" value="{{ values.get('contact_name', '') }}">
+      </label>
+      <label>
+        E-mail do contato
+        <input type="email" name="contact_email" value="{{ values.get('contact_email', '') }}">
+      </label>
+    </div>
+
+    <label>
+      Versão do currículo enviada
+      <input name="resume_version" placeholder="CV-infra-v3" value="{{ values.get('resume_version', '') }}">
+    </label>
+
+    <label>
+      Anotações
+      <textarea name="notes" rows="4">{{ values.get('notes', '') }}</textarea>
+    </label>
+  </details>
+
+  <button type="submit">Salvar candidatura</button>
+</form>
+{% endblock %}
