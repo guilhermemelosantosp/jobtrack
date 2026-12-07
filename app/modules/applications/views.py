@@ -1,5 +1,6 @@
 """HTML pages for applications (Jinja2 + Pico.css)."""
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
@@ -11,8 +12,13 @@ from sqlmodel import Session
 
 from app.core.db import SessionDep
 from app.modules.applications import service
-from app.modules.applications.models import SENIORITY_LABELS, STATUS_LABELS, WORK_MODE_LABELS
-from app.modules.applications.schemas import ApplicationCreate
+from app.modules.applications.models import (
+    SENIORITY_LABELS,
+    STATUS_LABELS,
+    WORK_MODE_LABELS,
+    Application,
+)
+from app.modules.applications.schemas import ApplicationCreate, ApplicationUpdate
 from app.modules.catalog import service as catalog_service
 from app.modules.companies import service as company_service
 
@@ -33,6 +39,16 @@ ERROR_MESSAGES = {
     "date_from_datetime_parsing": "Data inválida.",
     "enum": "Opção inválida.",
 }
+
+OPTIONAL_TEXT_FIELDS = (
+    "job_url",
+    "location",
+    "salary_info",
+    "contact_name",
+    "contact_email",
+    "notes",
+    "resume_version",
+)
 
 
 async def form_data(request: Request) -> dict[str, str]:
@@ -65,16 +81,36 @@ def _validation_errors(exc: ValidationError) -> dict[str, str]:
     return errors
 
 
+def _form_values(application: Application, companies: dict[int, str]) -> dict[str, str]:
+    """An existing application as the strings an HTML form expects."""
+    values = {
+        "job_title": application.job_title,
+        "company_name": companies[application.company_id],
+        "area_id": str(application.area_id),
+        "platform_id": str(application.platform_id),
+        "applied_at": application.applied_at.isoformat(),
+        "work_mode": str(application.work_mode) if application.work_mode else "",
+        "seniority": str(application.seniority) if application.seniority else "",
+    }
+    for field in OPTIONAL_TEXT_FIELDS:
+        values[field] = getattr(application, field) or ""
+    return values
+
+
 def _render_form(
     request: Request,
     session: Session,
     *,
+    title: str,
+    action: str,
     values: dict[str, str],
     errors: dict[str, str],
     status_code: int = 200,
     duplicate_id: int | None = None,
 ) -> HTMLResponse:
     context = {
+        "form_title": title,
+        "form_action": action,
         "values": values,
         "errors": errors,
         "duplicate_id": duplicate_id,
@@ -85,44 +121,69 @@ def _render_form(
     )
 
 
+def _submit(
+    request: Request,
+    session: Session,
+    form: dict[str, str],
+    *,
+    title: str,
+    action: str,
+    save: Callable[[dict[str, str]], Application],
+):
+    """Validate + save; on error, re-render the form with messages (shared by create/edit)."""
+
+    def again(errors: dict[str, str], status_code: int, duplicate_id: int | None = None):
+        return _render_form(
+            request,
+            session,
+            title=title,
+            action=action,
+            values=form,
+            errors=errors,
+            status_code=status_code,
+            duplicate_id=duplicate_id,
+        )
+
+    try:
+        application = save(form)
+    except ValidationError as exc:
+        return again(_validation_errors(exc), 422)
+    except service.DuplicateJobUrlError as exc:
+        return again({"job_url": "Você já se candidatou a esta vaga."}, 409, exc.existing_id)
+    except service.InvalidReferenceError:
+        return again({"form": "Área ou plataforma inválida."}, 422)
+    return RedirectResponse(f"/applications/{application.id}", status_code=303)
+
+
 @router.get("/", response_class=HTMLResponse)
 def list_page(request: Request, session: SessionDep):
     context = {"applications": service.list_applications(session), **_lookups(session)}
     return templates.TemplateResponse(request, "applications/list.html", context)
 
 
-# Must be declared before "/applications/{application_id}" (see explanation).
+# Must be declared before "/applications/{application_id}".
 @router.get("/applications/new", response_class=HTMLResponse)
 def new_page(request: Request, session: SessionDep):
-    return _render_form(request, session, values={}, errors={})
+    return _render_form(
+        request,
+        session,
+        title="Nova candidatura",
+        action="/applications/new",
+        values={},
+        errors={},
+    )
 
 
 @router.post("/applications/new", response_class=HTMLResponse)
 def create_submit(request: Request, session: SessionDep, form: FormDep):
-    try:
-        application = service.create_application(session, ApplicationCreate(**form))
-    except ValidationError as exc:
-        return _render_form(
-            request, session, values=form, errors=_validation_errors(exc), status_code=422
-        )
-    except service.DuplicateJobUrlError as exc:
-        return _render_form(
-            request,
-            session,
-            values=form,
-            errors={"job_url": "Você já se candidatou a esta vaga."},
-            status_code=409,
-            duplicate_id=exc.existing_id,
-        )
-    except service.InvalidReferenceError:
-        return _render_form(
-            request,
-            session,
-            values=form,
-            errors={"form": "Área ou plataforma inválida."},
-            status_code=422,
-        )
-    return RedirectResponse(f"/applications/{application.id}", status_code=303)
+    return _submit(
+        request,
+        session,
+        form,
+        title="Nova candidatura",
+        action="/applications/new",
+        save=lambda data: service.create_application(session, ApplicationCreate(**data)),
+    )
 
 
 @router.get("/applications/{application_id}", response_class=HTMLResponse)
@@ -134,3 +195,38 @@ def detail_page(request: Request, application_id: int, session: SessionDep):
         **_lookups(session),
     }
     return templates.TemplateResponse(request, "applications/detail.html", context)
+
+
+@router.get("/applications/{application_id}/edit", response_class=HTMLResponse)
+def edit_page(request: Request, application_id: int, session: SessionDep):
+    application = service.get_application(session, application_id)
+    lookups = _lookups(session)
+    return _render_form(
+        request,
+        session,
+        title="Editar candidatura",
+        action=f"/applications/{application_id}/edit",
+        values=_form_values(application, lookups["companies"]),
+        errors={},
+    )
+
+
+@router.post("/applications/{application_id}/edit", response_class=HTMLResponse)
+def edit_submit(request: Request, application_id: int, session: SessionDep, form: FormDep):
+    service.get_application(session, application_id)  # 404 if it does not exist
+    return _submit(
+        request,
+        session,
+        form,
+        title="Editar candidatura",
+        action=f"/applications/{application_id}/edit",
+        save=lambda data: service.update_application(
+            session, application_id, ApplicationUpdate(**data)
+        ),
+    )
+
+
+@router.post("/applications/{application_id}/delete")
+def delete_submit(application_id: int, session: SessionDep):
+    service.delete_application(session, application_id)
+    return RedirectResponse("/", status_code=303)

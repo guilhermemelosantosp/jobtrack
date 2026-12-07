@@ -107,3 +107,46 @@ def test_duplicate_url_links_to_existing_application(client, session):
 
     assert response.status_code == 409
     assert f'href="{first.headers["location"]}"' in response.text
+
+
+def test_edit_form_is_prefilled(client, session):
+    application = create(session, applied_at="2026-12-03")
+
+    html = client.get(f"/applications/{application.id}/edit").text
+
+    assert "Editar candidatura" in html
+    assert 'value="Analista de TI I"' in html
+    assert 'value="Foresea"' in html
+    assert 'value="2026-12-03"' in html
+
+
+def test_edit_updates_and_redirects_to_detail(client, session):
+    application = create(session)
+    data = form_payload(session, job_title="Analista de TI II")
+
+    response = client.post(
+        f"/applications/{application.id}/edit", data=data, follow_redirects=False
+    )
+
+    assert response.status_code == 303
+    assert response.headers["location"] == f"/applications/{application.id}"
+    assert "Analista de TI II" in client.get(response.headers["location"]).text
+
+
+def test_delete_removes_and_redirects_to_list(client, session):
+    application = create(session)
+
+    response = client.post(f"/applications/{application.id}/delete", follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/"
+    assert "Nenhuma candidatura cadastrada" in client.get("/").text
+
+
+def test_delete_via_get_is_not_allowed(client, session):
+    application = create(session)
+
+    response = client.get(f"/applications/{application.id}/delete")
+
+    assert response.status_code == 405
+    assert client.get(f"/applications/{application.id}").status_code == 200

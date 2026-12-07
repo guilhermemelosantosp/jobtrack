@@ -8,10 +8,10 @@
   {% if errors.get(name) %}aria-invalid="true"{% endif %}
 {%- endmacro %}
 
-{% block title %}Nova candidatura · JobTrack{% endblock %}
+{% block title %}{{ form_title }} · JobTrack{% endblock %}
 
 {% block content %}
-<h1>Nova candidatura</h1>
+<h1>{{ form_title }}</h1>
 
 {% if errors.get("form") %}
 <p role="alert"><mark>{{ errors["form"] }}</mark></p>
@@ -24,7 +24,7 @@
 </p>
 {% endif %}
 
-<form method="post" action="/applications/new">
+<form method="post" action="{{ form_action }}">
   <label>
     Cargo *
     <input name="job_title" value="{{ values.get('job_title', '') }}" required {{ invalid('job_title') }}>
