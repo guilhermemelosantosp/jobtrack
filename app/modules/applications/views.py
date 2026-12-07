@@ -1,6 +1,7 @@
 """HTML pages for applications (Jinja2 + Pico.css)."""
 
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -10,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from sqlmodel import Session
 
+from app.core.clock import to_local
 from app.core.db import SessionDep
 from app.modules.applications import service
 from app.modules.applications.models import (
@@ -24,6 +26,14 @@ from app.modules.companies import service as company_service
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
+
+
+def localtime(value: datetime) -> str:
+    """Jinja filter: timestamp in the app's timezone, Brazilian format."""
+    return to_local(value).strftime("%d/%m/%Y %H:%M")
+
+
+templates.env.filters["localtime"] = localtime
 
 router = APIRouter(include_in_schema=False)
 

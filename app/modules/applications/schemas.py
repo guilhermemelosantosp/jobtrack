@@ -80,3 +80,12 @@ class StatusEventRead(BaseModel):
     to_status: ApplicationStatus
     changed_at: datetime
     note: str | None
+
+
+class StatusChange(BaseModel):
+    """Input for a status change (API and HTML form)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    status: ApplicationStatus
+    note: optional_text(1000) = None

@@ -97,3 +97,49 @@ def test_list_returns_most_recent_first(session):
     )
 
     assert [a.id for a in service.list_applications(session)] == [newer.id, older.id]
+
+
+def test_change_status_updates_application_and_records_event(session):
+    application = service.create_application(session, make_data(session))
+
+    updated = service.change_status(
+        session, application.id, ApplicationStatus.interview, note="Entrevista com RH dia 05/12"
+    )
+
+    events = service.list_status_events(session, application.id)
+    assert updated.status == ApplicationStatus.interview
+    assert (events[-1].from_status, events[-1].to_status) == (
+        ApplicationStatus.applied,
+        ApplicationStatus.interview,
+    )
+    assert events[-1].note == "Entrevista com RH dia 05/12"
+
+
+def test_change_to_same_status_is_rejected(session):
+    application = service.create_application(session, make_data(session))
+
+    with pytest.raises(service.InvalidStatusChangeError):
+        service.change_status(session, application.id, ApplicationStatus.applied)
+
+    assert len(service.list_status_events(session, application.id)) == 1
+
+
+def test_history_keeps_every_transition_in_order(session):
+    application = service.create_application(session, make_data(session))
+
+    service.change_status(session, application.id, ApplicationStatus.interview)
+    service.change_status(session, application.id, ApplicationStatus.offer)
+
+    transitions = [
+        (e.from_status, e.to_status) for e in service.list_status_events(session, application.id)
+    ]
+    assert transitions == [
+        (None, ApplicationStatus.applied),
+        (ApplicationStatus.applied, ApplicationStatus.interview),
+        (ApplicationStatus.interview, ApplicationStatus.offer),
+    ]
+
+
+def test_change_status_of_unknown_application_raises(session):
+    with pytest.raises(service.ApplicationNotFoundError):
+        service.change_status(session, 9999, ApplicationStatus.offer)

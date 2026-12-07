@@ -29,6 +29,10 @@ class DuplicateJobUrlError(ApplicationError):
         self.existing_id = existing_id
 
 
+class InvalidStatusChangeError(ApplicationError):
+    """The application already has the requested status."""
+
+
 def _check_references(session: Session, data: ApplicationCreate) -> None:
     if session.get(Area, data.area_id) is None:
         raise InvalidReferenceError(f"Area {data.area_id} not found")
@@ -129,3 +133,31 @@ def list_status_events(session: Session, application_id: int) -> list[StatusEven
         .order_by(StatusEvent.changed_at, StatusEvent.id)
     )
     return list(session.exec(statement).all())
+
+
+def change_status(
+    session: Session,
+    application_id: int,
+    new_status: ApplicationStatus,
+    note: str | None = None,
+) -> Application:
+    """Move an application to a new status and record the change in its history."""
+    application = get_application(session, application_id)
+    if application.status == new_status:
+        raise InvalidStatusChangeError(
+            f"Application {application_id} already has status '{new_status}'"
+        )
+
+    session.add(
+        StatusEvent(
+            application_id=application.id,
+            from_status=application.status,
+            to_status=new_status,
+            note=note,
+        )
+    )
+    application.status = new_status
+    session.add(application)
+    session.commit()
+    session.refresh(application)
+    return application
