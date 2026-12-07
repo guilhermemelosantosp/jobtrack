@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Candidaturas · JobTrack{% endblock %}
+
+{% block content %}
+<h1>Candidaturas</h1>
+
+{% if applications %}
+<p>{{ applications | length }} candidatura(s)</p>
+<div class="overflow-auto">
+  <table class="striped">
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Cargo</th>
+        <th>Empresa</th>
+        <th>Área</th>
+        <th>Plataforma</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for application in applications %}
+      <tr>
+        <td>{{ application.applied_at.strftime("%d/%m/%Y") }}</td>
+        <td>{{ application.job_title }}</td>
+        <td>{{ companies[application.company_id] }}</td>
+        <td>{{ areas[application.area_id] }}</td>
+        <td>{{ platforms[application.platform_id] }}</td>
+        <td>{{ status_labels[application.status] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>Nenhuma candidatura cadastrada ainda.</p>
+{% endif %}
+{% endblock %}
