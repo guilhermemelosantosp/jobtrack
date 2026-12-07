@@ -78,10 +78,9 @@ cd jobtrack
 cp .env.example .env                       # set a strong POSTGRES_PASSWORD
 docker compose -f deploy/compose.yml up -d --build
 curl http://localhost:8000/ready           # {"status":"ok","database":"ok"}
+```
 
 Open <http://localhost:8000/> for the web interface, or <http://localhost:8000/docs> for the API.
-
-```
 
 
 Interactive API docs: <http://localhost:8000/docs>
@@ -171,8 +170,7 @@ docs/adr/                    # Architecture Decision Records
   permission warning on the `.pub` file would only hide the real problem.
 - **Same version everywhere.** Python 3.14 is pinned in development, CI and the Docker image — the
   decision is recorded in [ADR 0001](docs/adr/0001-use-python-3.14.md).
-
-  - **Config precedence is not universal.** In `sshd` the *first* match wins (Ubuntu's
+- **Config precedence is not universal.** In `sshd` the *first* match wins (Ubuntu's
   `50-cloud-init.conf` silently re-enabled password login until my file was named `01-…`);
   in NetworkManager the *last* file wins (a packaged `default-wifi-powersave-on.conf`
   overrode mine). I now always check the **effective** config (`sshd -T`,
@@ -180,8 +178,7 @@ docs/adr/                    # Architecture Decision Records
 - **Troubleshooting with evidence:** a sawtooth ping pattern (12 → 111 ms) pointed to Wi-Fi
   power saving. Turning it off dropped average LAN latency from 51 ms to 1 ms — and a reboot
   test proved my first permanent fix had not actually applied.
-
-  - **Liveness ≠ readiness.** `/health` says the process is alive; `/ready` checks the database.
+- **Liveness ≠ readiness.** `/health` says the process is alive; `/ready` checks the database.
   Stopping PostgreSQL makes `/ready` return 503 while the container stays healthy — restarting
   the app would not fix the database.
 - **Read the error's layer.** `failed to resolve host` (DNS), `Connection refused` (TCP) and
