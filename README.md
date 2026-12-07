@@ -26,6 +26,15 @@ Instead of using a ready-made tool, I decided to **build and operate my own** �
 real production service: version control, automated checks, containers, a Linux server that
 survives reboots, and documented decisions.
 
+## ✨ Features
+
+- Register applications with company, job title, area, platform, link, date and status.
+- Companies are created on the fly and reused case-insensitively ("Foresea" = "FORESEA").
+- Duplicate job links are detected, with a link to the application you already have.
+- Every application keeps a status history, starting with "Inscrito".
+- Web interface in Portuguese + JSON REST API (`/api/v1`) with interactive docs.
+- Database schema versioned with Alembic and migrated automatically on deploy.
+
 ## 🏗️ Architecture
 
 ```mermaid
@@ -68,8 +77,12 @@ git clone https://github.com/guilhermemelosantosp/jobtrack.git
 cd jobtrack
 cp .env.example .env                       # set a strong POSTGRES_PASSWORD
 docker compose -f deploy/compose.yml up -d --build
-curl http://localhost:8000/health          # {"status":"ok"}
+curl http://localhost:8000/ready           # {"status":"ok","database":"ok"}
+
+Open <http://localhost:8000/> for the web interface, or <http://localhost:8000/docs> for the API.
+
 ```
+
 
 Interactive API docs: <http://localhost:8000/docs>
 
@@ -114,20 +127,29 @@ The same `.pre-commit-config.yaml` runs locally and in CI, so the rules never dr
 
 ```
 app/
-├── main.py              # FastAPI app factory
+├── main.py                  # FastAPI app factory
+├── core/                    # settings, DB session, JSON logging, timezone-aware clock
+├── templates/               # Jinja2 pages (Pico.css)
 └── modules/
-    └── health/          # GET /health — liveness check
-tests/                   # pytest, mirrors app/modules
-deploy/compose.yml       # app + PostgreSQL stack
-docs/adr/                # Architecture Decision Records
-.github/workflows/ci.yml # CI pipeline
-Dockerfile               # multi-stage, non-root
+    ├── applications/        # models, schemas, service, REST router, HTML views
+    ├── catalog/             # platforms + areas, seed data
+    ├── companies/           # case-insensitive get-or-create
+    └── health/              # /health (liveness) and /ready (readiness)
+migrations/                  # Alembic schema versions
+tests/                       # pytest, mirrors app/
+deploy/compose.yml           # migrate + app + PostgreSQL
+deploy/compose.dev.yml       # dev override: PostgreSQL on 127.0.0.1
+deploy/server-setup.md       # server hardening runbook
+docs/adr/                    # Architecture Decision Records
 ```
+
+**Layering rule:** routers and views call services; only services touch the database.
+
 
 ## 🗺️ Roadmap
 
 - [x] **Phase 0** — Bootstrap: FastAPI, Docker, CI, pre-commit
-- [ ] **Phase 1** — Core CRUD for applications (MVP)
+- [x] **Phase 1** — Core CRUD for applications (MVP)
 - [ ] **Phase 2** — Status history, filters and search
 - [ ] **Phase 3** — Dashboard and metrics
 - [ ] **Phase 4** — CSV import/export, automated backups with systemd timers
@@ -158,6 +180,18 @@ Dockerfile               # multi-stage, non-root
 - **Troubleshooting with evidence:** a sawtooth ping pattern (12 → 111 ms) pointed to Wi-Fi
   power saving. Turning it off dropped average LAN latency from 51 ms to 1 ms — and a reboot
   test proved my first permanent fix had not actually applied.
+
+  - **Liveness ≠ readiness.** `/health` says the process is alive; `/ready` checks the database.
+  Stopping PostgreSQL makes `/ready` return 503 while the container stays healthy — restarting
+  the app would not fix the database.
+- **Read the error's layer.** `failed to resolve host` (DNS), `Connection refused` (TCP) and
+  `password authentication failed` (credentials) point to different problems. The last one taught
+  me that PostgreSQL only reads `POSTGRES_PASSWORD` when the volume is first created.
+- **Unit tests pass, the image breaks.** Templates were missing from the Docker image until I
+  added `package-data`: my editable install read them from the source folder. Only checking inside
+  the container caught it.
+- **Browser validation is convenience, not security.** I removed `required` with DevTools and the
+  server still rejected the form (HTTP 422).
 
 ## 📝 Architecture decisions
 

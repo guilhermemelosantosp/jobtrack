@@ -15,7 +15,7 @@ from app.modules.health.router import router as health_router
 def create_app() -> FastAPI:
     configure_logging(get_settings().log_level)
 
-    app = FastAPI(title="JobTrack", version="0.1.0")
+    app = FastAPI(title="JobTrack", version="0.2.0")
     app.include_router(health_router)
     app.include_router(catalog_router)
     app.include_router(companies_router)
