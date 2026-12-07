@@ -35,6 +35,22 @@ survives reboots, and documented decisions.
 - Web interface in Portuguese + JSON REST API (`/api/v1`) with interactive docs.
 - Database schema versioned with Alembic and migrated automatically on deploy.
 
+## 📸 Screenshots
+
+**Applications list** — names instead of ids, status in Portuguese, newest first.
+
+![Applications list](docs/screenshots/list.png)
+
+**Duplicate job link detected** — the form keeps what was typed and links to the existing application.
+
+![Duplicate job link warning on the application form](docs/screenshots/form-duplicate.png)
+
+**Application detail** — all fields plus the status history, with edit and delete.
+
+![Application detail page with status history](docs/screenshots/detail.png)
+
+*Screenshots use fictional demo data.*
+
 ## 🏗️ Architecture
 
 ```mermaid
