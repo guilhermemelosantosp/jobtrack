@@ -60,7 +60,7 @@ def form_payload(session, **overrides) -> dict[str, str]:
         "platform_id": str(platform.id),
         "job_url": "",
         "applied_at": "",
-        "location": "Macaé - RJ",
+        "location": "São Paulo - SP",
         "work_mode": "",
         "seniority": "",
         "notes": "",
@@ -85,7 +85,7 @@ def test_create_redirects_to_detail_with_history(client, session):
     assert response.status_code == 303
     detail = client.get(response.headers["location"]).text
     assert "Analista de TI I" in detail
-    assert "Macaé - RJ" in detail
+    assert "São Paulo - SP" in detail
     assert "Inscrito" in detail
 
 

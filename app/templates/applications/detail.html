@@ -10,11 +10,11 @@
   <p>{{ companies[application.company_id] }} · {{ status_labels[application.status] }}</p>
 </hgroup>
 
-<div class="grid">
+<div class="grid" style="align-items: center">
   <a href="/applications/{{ application.id }}/edit" role="button" class="secondary">Editar</a>
   <form method="post" action="/applications/{{ application.id }}/delete" style="margin: 0"
         onsubmit="return confirm('Apagar esta candidatura e todo o histórico? Isso não pode ser desfeito.');">
-    <button type="submit" class="contrast">Apagar</button>
+    <button type="submit" class="contrast" style="margin: 0; width: 100%">Apagar</button>
   </form>
 </div>
 

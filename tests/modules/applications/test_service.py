@@ -68,14 +68,14 @@ def test_unknown_area_is_rejected(session):
 
 def test_update_keeps_own_url_and_changes_fields(session):
     application = service.create_application(session, make_data(session))
-    changes = make_data(session, job_title="Analista de TI II", location="Macaé - RJ")
+    changes = make_data(session, job_title="Analista de TI II", location="São Paulo - SP")
 
     updated = service.update_application(
         session, application.id, ApplicationUpdate(**changes.model_dump())
     )
 
     assert updated.job_title == "Analista de TI II"
-    assert updated.location == "Macaé - RJ"
+    assert updated.location == "São Paulo - SP"
 
 
 def test_delete_removes_application_and_its_history(session):
