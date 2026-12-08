@@ -150,3 +150,55 @@ def test_delete_via_get_is_not_allowed(client, session):
 
     assert response.status_code == 405
     assert client.get(f"/applications/{application.id}").status_code == 200
+
+
+def test_status_change_without_htmx_redirects_to_detail(client, session):
+    application = create(session)
+
+    response = client.post(
+        f"/applications/{application.id}/status",
+        data={"status": "interview", "note": "RH dia 05/12"},
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    detail = client.get(response.headers["location"]).text
+    assert "Entrevista" in detail
+    assert "RH dia 05/12" in detail
+
+
+def test_status_change_with_htmx_returns_only_the_panel(client, session):
+    application = create(session)
+
+    response = client.post(
+        f"/applications/{application.id}/status",
+        data={"status": "interview"},
+        headers={"HX-Request": "true"},
+    )
+
+    assert response.status_code == 200
+    assert 'id="status-panel"' in response.text
+    assert "<html" not in response.text
+    assert "Inscrito → " in response.text
+
+
+def test_same_status_with_htmx_shows_message(client, session):
+    application = create(session)
+
+    response = client.post(
+        f"/applications/{application.id}/status",
+        data={"status": "applied"},
+        headers={"HX-Request": "true"},
+    )
+
+    assert response.status_code == 200
+    assert "já está com este status" in response.text
+
+
+def test_same_status_without_htmx_returns_409(client, session):
+    application = create(session)
+
+    response = client.post(f"/applications/{application.id}/status", data={"status": "applied"})
+
+    assert response.status_code == 409
+    assert "já está com este status" in response.text

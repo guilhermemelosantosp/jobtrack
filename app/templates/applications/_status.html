@@ -1,0 +1,33 @@
+<section id="status-panel">
+  <h2>Status: {{ status_labels[application.status] }}</h2>
+
+  {% if status_error %}
+  <p role="alert"><mark>{{ status_error }}</mark></p>
+  {% endif %}
+
+  <form method="post" action="/applications/{{ application.id }}/status"
+        hx-post="/applications/{{ application.id }}/status"
+        hx-target="#status-panel" hx-swap="outerHTML">
+    <fieldset role="group">
+      <select name="status" aria-label="Novo status">
+        {% for value, label in status_labels.items() %}
+        <option value="{{ value.value }}" {% if value == application.status %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <input name="note" placeholder="Observação (opcional)" aria-label="Observação">
+      <button type="submit">Atualizar</button>
+    </fieldset>
+  </form>
+
+  <h3>Histórico</h3>
+  <ul>
+    {% for event in events %}
+    <li>
+      {{ event.changed_at | localtime }}:
+      {% if event.from_status %}{{ status_labels[event.from_status] }} → {% endif %}
+      <strong>{{ status_labels[event.to_status] }}</strong>
+      {% if event.note %}<br><small>{{ event.note }}</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>

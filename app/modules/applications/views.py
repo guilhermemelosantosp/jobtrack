@@ -1,4 +1,4 @@
-"""HTML pages for applications (Jinja2 + Pico.css)."""
+"""HTML pages for applications (Jinja2 + Pico.css + HTMX)."""
 
 from collections.abc import Callable
 from datetime import datetime
@@ -20,7 +20,7 @@ from app.modules.applications.models import (
     WORK_MODE_LABELS,
     Application,
 )
-from app.modules.applications.schemas import ApplicationCreate, ApplicationUpdate
+from app.modules.applications.schemas import ApplicationCreate, ApplicationUpdate, StatusChange
 from app.modules.catalog import service as catalog_service
 from app.modules.companies import service as company_service
 
@@ -105,6 +105,16 @@ def _form_values(application: Application, companies: dict[int, str]) -> dict[st
     for field in OPTIONAL_TEXT_FIELDS:
         values[field] = getattr(application, field) or ""
     return values
+
+
+def _detail_context(session: Session, application_id: int, status_error: str | None = None) -> dict:
+    """Everything the detail page (and its status panel) needs."""
+    return {
+        "application": service.get_application(session, application_id),
+        "events": service.list_status_events(session, application_id),
+        "status_error": status_error,
+        **_lookups(session),
+    }
 
 
 def _render_form(
@@ -198,13 +208,33 @@ def create_submit(request: Request, session: SessionDep, form: FormDep):
 
 @router.get("/applications/{application_id}", response_class=HTMLResponse)
 def detail_page(request: Request, application_id: int, session: SessionDep):
-    application = service.get_application(session, application_id)
-    context = {
-        "application": application,
-        "events": service.list_status_events(session, application_id),
-        **_lookups(session),
-    }
+    context = _detail_context(session, application_id)
     return templates.TemplateResponse(request, "applications/detail.html", context)
+
+
+@router.post("/applications/{application_id}/status", response_class=HTMLResponse)
+def status_submit(request: Request, application_id: int, session: SessionDep, form: FormDep):
+    """Change status. HTMX gets only the status panel; plain forms get a redirect (PRG)."""
+    error, status_code = None, 200
+    try:
+        data = StatusChange(**form)
+        service.change_status(session, application_id, data.status, data.note)
+    except ValidationError:
+        error, status_code = "Selecione um status válido.", 422
+    except service.InvalidStatusChangeError:
+        error, status_code = "A candidatura já está com este status.", 409
+
+    if request.headers.get("HX-Request") == "true":
+        # HTMX only swaps 2xx responses by default, so errors are shown with 200.
+        context = _detail_context(session, application_id, error)
+        return templates.TemplateResponse(request, "applications/_status.html", context)
+
+    if error:
+        context = _detail_context(session, application_id, error)
+        return templates.TemplateResponse(
+            request, "applications/detail.html", context, status_code=status_code
+        )
+    return RedirectResponse(f"/applications/{application_id}", status_code=303)
 
 
 @router.get("/applications/{application_id}/edit", response_class=HTMLResponse)
