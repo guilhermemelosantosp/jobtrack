@@ -9,6 +9,7 @@ from app.modules.applications.schemas import (
     ApplicationCreate,
     ApplicationRead,
     ApplicationUpdate,
+    StatusChange,
     StatusEventRead,
 )
 
@@ -46,6 +47,11 @@ def list_status_events(application_id: int, session: SessionDep):
     return service.list_status_events(session, application_id)
 
 
+@router.post("/{application_id}/status", response_model=ApplicationRead)
+def change_application_status(application_id: int, data: StatusChange, session: SessionDep):
+    return service.change_status(session, application_id, data.status, data.note)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Translate business-rule errors into HTTP responses."""
 
@@ -62,3 +68,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(service.InvalidReferenceError)
     async def invalid_reference(_request: Request, exc: service.InvalidReferenceError):
         return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+    @app.exception_handler(service.InvalidStatusChangeError)
+    async def invalid_status_change(_request: Request, exc: service.InvalidStatusChangeError):
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
