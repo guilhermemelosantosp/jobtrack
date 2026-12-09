@@ -1,12 +1,15 @@
 """REST API for applications: /api/v1/applications."""
 
-from fastapi import APIRouter, FastAPI, Request, status
+from typing import Annotated
+
+from fastapi import APIRouter, FastAPI, Query, Request, status
 from fastapi.responses import JSONResponse
 
 from app.core.db import SessionDep
 from app.modules.applications import service
 from app.modules.applications.schemas import (
     ApplicationCreate,
+    ApplicationFilters,
     ApplicationRead,
     ApplicationUpdate,
     StatusChange,
@@ -17,8 +20,8 @@ router = APIRouter(prefix="/api/v1/applications", tags=["applications"])
 
 
 @router.get("", response_model=list[ApplicationRead])
-def list_applications(session: SessionDep):
-    return service.list_applications(session)
+def list_applications(session: SessionDep, filters: Annotated[ApplicationFilters, Query()]):
+    return service.list_applications(session, filters)
 
 
 @router.post("", response_model=ApplicationRead, status_code=status.HTTP_201_CREATED)

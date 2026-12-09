@@ -1,10 +1,16 @@
 """Application business logic (spec 4.3). Routers call these functions; never the DB."""
 
+from datetime import date
+
 from sqlmodel import Session, select
 
 from app.core.clock import today
 from app.modules.applications.models import Application, ApplicationStatus, StatusEvent
-from app.modules.applications.schemas import ApplicationCreate, ApplicationUpdate
+from app.modules.applications.schemas import (
+    ApplicationCreate,
+    ApplicationFilters,
+    ApplicationUpdate,
+)
 from app.modules.catalog.models import Area, Platform
 from app.modules.companies.service import get_or_create_company
 
@@ -91,9 +97,38 @@ def get_application(session: Session, application_id: int) -> Application:
     return application
 
 
-def list_applications(session: Session) -> list[Application]:
-    """Most recent first. Filters and pagination come in Phase 2."""
-    statement = select(Application).order_by(Application.applied_at.desc(), Application.id.desc())
+def _month_range(month: str) -> tuple[date, date]:
+    """'2026-11' -> (2026-11-01, 2026-12-01): first day of the month and of the next one."""
+    year, number = (int(part) for part in month.split("-"))
+    start = date(year, number, 1)
+    end = date(year + 1, 1, 1) if number == 12 else date(year, number + 1, 1)
+    return start, end
+
+
+def list_applications(
+    session: Session, filters: ApplicationFilters | None = None
+) -> list[Application]:
+    """Most recent first, optionally filtered (all filters combined with AND)."""
+    statement = select(Application)
+    if filters is not None:
+        if filters.status is not None:
+            statement = statement.where(Application.status == filters.status)
+        if filters.area_id is not None:
+            statement = statement.where(Application.area_id == filters.area_id)
+        if filters.platform_id is not None:
+            statement = statement.where(Application.platform_id == filters.platform_id)
+        if filters.company_id is not None:
+            statement = statement.where(Application.company_id == filters.company_id)
+        if filters.month is not None:
+            start, end = _month_range(filters.month)
+            statement = statement.where(
+                Application.applied_at >= start, Application.applied_at < end
+            )
+        if filters.date_from is not None:
+            statement = statement.where(Application.applied_at >= filters.date_from)
+        if filters.date_to is not None:
+            statement = statement.where(Application.applied_at <= filters.date_to)
+    statement = statement.order_by(Application.applied_at.desc(), Application.id.desc())
     return list(session.exec(statement).all())
 
 

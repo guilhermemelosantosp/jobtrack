@@ -89,3 +89,20 @@ class StatusChange(BaseModel):
 
     status: ApplicationStatus
     note: optional_text(1000) = None
+
+
+class ApplicationFilters(BaseModel):
+    """Optional filters for the application list, combined with AND."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    status: Annotated[ApplicationStatus | None, BeforeValidator(empty_to_none)] = None
+    area_id: Annotated[int | None, BeforeValidator(empty_to_none)] = None
+    platform_id: Annotated[int | None, BeforeValidator(empty_to_none)] = None
+    company_id: Annotated[int | None, BeforeValidator(empty_to_none)] = None
+    month: Annotated[
+        Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")] | None,
+        BeforeValidator(empty_to_none),
+    ] = None
+    date_from: Annotated[date | None, BeforeValidator(empty_to_none)] = None
+    date_to: Annotated[date | None, BeforeValidator(empty_to_none)] = None
