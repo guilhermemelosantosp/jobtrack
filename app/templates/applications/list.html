@@ -5,8 +5,46 @@
 {% block content %}
 <h1>Candidaturas</h1>
 
+<form method="get" action="/">
+  <div class="grid">
+    <select name="status" aria-label="Status">
+      <option value="">Todos os status</option>
+      {% for value, label in status_labels.items() %}
+      <option value="{{ value.value }}" {% if query.get('status') == value.value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="area_id" aria-label="Área">
+      <option value="">Todas as áreas</option>
+      {% for id, name in areas.items() %}
+      <option value="{{ id }}" {% if query.get('area_id') == id|string %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <select name="platform_id" aria-label="Plataforma">
+      <option value="">Todas as plataformas</option>
+      {% for id, name in platforms.items() %}
+      <option value="{{ id }}" {% if query.get('platform_id') == id|string %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <select name="company_id" aria-label="Empresa">
+      <option value="">Todas as empresas</option>
+      {% for id, name in companies.items() %}
+      <option value="{{ id }}" {% if query.get('company_id') == id|string %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+    <input type="month" name="month" aria-label="Mês" value="{{ query.get('month', '') }}">
+  </div>
+  <div class="grid" style="align-items: center">
+    <button type="submit" style="margin: 0">Filtrar</button>
+    <a href="/" role="button" class="secondary">Limpar filtros</a>
+  </div>
+</form>
+
+{% if filter_error %}
+<p role="alert"><mark>{{ filter_error }}</mark></p>
+{% endif %}
+
 {% if applications %}
-<p>{{ applications | length }} candidatura(s)</p>
+<p>{{ applications | length }} candidatura(s){% if query %} encontrada(s) com os filtros{% endif %}</p>
 <div class="overflow-auto">
   <table class="striped">
     <thead>
@@ -22,17 +60,24 @@
     <tbody>
       {% for application in applications %}
       <tr>
-        <td>{{ application.applied_at.strftime("%d/%m/%Y") }}</td>
+        <td><a class="secondary" title="Filtrar por este mês"
+               href="{{ filter_url(query, month=application.applied_at.strftime('%Y-%m')) }}">{{ application.applied_at.strftime("%d/%m/%Y") }}</a></td>
         <td><a href="/applications/{{ application.id }}">{{ application.job_title }}</a></td>
-        <td>{{ companies[application.company_id] }}</td>
-        <td>{{ areas[application.area_id] }}</td>
-        <td>{{ platforms[application.platform_id] }}</td>
-        <td>{{ status_labels[application.status] }}</td>
+        <td><a class="secondary" title="Filtrar por esta empresa"
+               href="{{ filter_url(query, company_id=application.company_id) }}">{{ companies[application.company_id] }}</a></td>
+        <td><a class="secondary" title="Filtrar por esta área"
+               href="{{ filter_url(query, area_id=application.area_id) }}">{{ areas[application.area_id] }}</a></td>
+        <td><a class="secondary" title="Filtrar por esta plataforma"
+               href="{{ filter_url(query, platform_id=application.platform_id) }}">{{ platforms[application.platform_id] }}</a></td>
+        <td><a class="secondary" title="Filtrar por este status"
+               href="{{ filter_url(query, status=application.status) }}">{{ status_labels[application.status] }}</a></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
+{% elif query %}
+<p>Nenhuma candidatura com esses filtros. <a href="/">Limpar filtros</a></p>
 {% else %}
 <p>Nenhuma candidatura cadastrada ainda.</p>
 {% endif %}

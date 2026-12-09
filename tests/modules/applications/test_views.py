@@ -202,3 +202,54 @@ def test_same_status_without_htmx_returns_409(client, session):
 
     assert response.status_code == 409
     assert "já está com este status" in response.text
+
+
+def area_id(session, name):
+    return session.exec(select(Area).where(Area.name == name)).one().id
+
+
+def test_list_filters_by_query_string(client, session):
+    create(session)
+    create(session, job_title="Vaga DevOps", area_id=area_id(session, "DevOps"))
+
+    html = client.get(f"/?area_id={area_id(session, 'Infraestrutura')}").text
+
+    assert "Analista de TI I" in html
+    assert "Vaga DevOps" not in html
+    assert "encontrada(s) com os filtros" in html
+
+
+def test_list_cells_link_to_filters(client, session):
+    application = create(session)
+
+    html = client.get("/").text
+
+    assert f'href="/?area_id={application.area_id}"' in html
+    assert f'href="/?platform_id={application.platform_id}"' in html
+
+
+def test_filter_links_accumulate(client, session):
+    application = create(session)
+
+    html = client.get(f"/?area_id={application.area_id}").text
+
+    expected = f'href="/?area_id={application.area_id}&amp;platform_id={application.platform_id}"'
+    assert expected in html
+
+
+def test_invalid_filter_shows_message_and_all_applications(client, session):
+    create(session)
+
+    response = client.get("/?month=novembro")
+
+    assert response.status_code == 200
+    assert "Filtro inválido" in response.text
+    assert "Analista de TI I" in response.text
+
+
+def test_filters_without_results_show_specific_message(client, session):
+    create(session, applied_at="2026-12-03")
+
+    html = client.get("/?month=2026-01").text
+
+    assert "Nenhuma candidatura com esses filtros" in html

@@ -4,6 +4,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -20,7 +21,12 @@ from app.modules.applications.models import (
     WORK_MODE_LABELS,
     Application,
 )
-from app.modules.applications.schemas import ApplicationCreate, ApplicationUpdate, StatusChange
+from app.modules.applications.schemas import (
+    ApplicationCreate,
+    ApplicationFilters,
+    ApplicationUpdate,
+    StatusChange,
+)
 from app.modules.catalog import service as catalog_service
 from app.modules.companies import service as company_service
 
@@ -34,6 +40,15 @@ def localtime(value: datetime) -> str:
 
 
 templates.env.filters["localtime"] = localtime
+
+
+def filter_url(query: dict[str, str], **changes: object) -> str:
+    """List URL keeping the current filters and adding/replacing some of them."""
+    params = {**query, **{key: str(value) for key, value in changes.items()}}
+    return "/?" + urlencode(params) if params else "/"
+
+
+templates.env.globals["filter_url"] = filter_url
 
 router = APIRouter(include_in_schema=False)
 
@@ -177,7 +192,20 @@ def _submit(
 
 @router.get("/", response_class=HTMLResponse)
 def list_page(request: Request, session: SessionDep):
-    context = {"applications": service.list_applications(session), **_lookups(session)}
+    query = {key: value for key, value in request.query_params.items() if value}
+    try:
+        filters = ApplicationFilters(**query)
+        filter_error = None
+    except ValidationError:
+        filters = ApplicationFilters()
+        filter_error = "Filtro inválido. Mostrando todas as candidaturas."
+        query = {}
+    context = {
+        "applications": service.list_applications(session, filters),
+        "query": query,
+        "filter_error": filter_error,
+        **_lookups(session),
+    }
     return templates.TemplateResponse(request, "applications/list.html", context)
 
 
