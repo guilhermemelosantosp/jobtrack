@@ -8,25 +8,25 @@
 <form method="get" action="/">
   <div class="grid">
     <select name="status" aria-label="Status">
-      <option value="">Todos os status</option>
+      <option value="">Status</option>
       {% for value, label in status_labels.items() %}
       <option value="{{ value.value }}" {% if query.get('status') == value.value %}selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
     <select name="area_id" aria-label="Área">
-      <option value="">Todas as áreas</option>
+      <option value="">Área</option>
       {% for id, name in areas.items() %}
       <option value="{{ id }}" {% if query.get('area_id') == id|string %}selected{% endif %}>{{ name }}</option>
       {% endfor %}
     </select>
     <select name="platform_id" aria-label="Plataforma">
-      <option value="">Todas as plataformas</option>
+      <option value="">Plataforma</option>
       {% for id, name in platforms.items() %}
       <option value="{{ id }}" {% if query.get('platform_id') == id|string %}selected{% endif %}>{{ name }}</option>
       {% endfor %}
     </select>
     <select name="company_id" aria-label="Empresa">
-      <option value="">Todas as empresas</option>
+      <option value="">Empresa</option>
       {% for id, name in companies.items() %}
       <option value="{{ id }}" {% if query.get('company_id') == id|string %}selected{% endif %}>{{ name }}</option>
       {% endfor %}

@@ -253,3 +253,12 @@ def test_filters_without_results_show_specific_message(client, session):
     html = client.get("/?month=2026-01").text
 
     assert "Nenhuma candidatura com esses filtros" in html
+
+
+def test_filter_bar_shows_active_filters(client, session):
+    application = create(session)
+
+    html = client.get(f"/?platform_id={application.platform_id}&month=2026-12").text
+
+    assert f'<option value="{application.platform_id}" selected>' in html
+    assert 'value="2026-12"' in html
